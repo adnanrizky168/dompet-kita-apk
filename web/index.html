@@ -458,7 +458,7 @@ async function boot(){
   if(/^sb_secret_/.test(key))return gErr('Kunci tidak boleh dipakai','Itu kunci rahasia. Pakai kunci anon public atau publishable.');
   sb=window.supabase.createClient(url,key);
   if(SN){CFGS=SN.CFGS;TX=SN.TX;UID=SN.UID;HH=SN.HH;ME=SN.ME;CODE=SN.CODE||'';MAIL=SN.MAIL||'';derive();S.by=ME;$('gate').hidden=true;document.body.classList.remove('gated');document.querySelector('.app').hidden=false;route();
-   try{const q=await withT(sb.auth.getSession(),8000);if(!q.data.session||q.data.session.user.id!==SN.UID){try{localStorage.removeItem(SNAPK)}catch(e){}location.reload();return}await loadAll();softRender()}catch(e){console.error(e);toast('Belum tersambung. Menampilkan data terakhir.',3500)}
+   try{const q=await withT(sb.auth.getSession(),8000);if(!q.data.session||q.data.session.user.id!==SN.UID){try{localStorage.removeItem(SNAPK)}catch(e){}location.reload();return}const mm=await withT(sb.from('members').select('household_id,person').eq('user_id',UID).maybeSingle(),10000);if(mm.error)throw mm.error;if(!mm.data||mm.data.household_id!==SN.HH||mm.data.person!==SN.ME){try{localStorage.removeItem(SNAPK)}catch(e){}location.reload();return}await loadAll();softRender()}catch(e){console.error(e);toast('Belum tersambung. Menampilkan data terakhir.',3500)}
    return}
   const r=await withT(sb.auth.getSession(),8000);
   if(!r.data.session){gAuth();return}await afterAuth(r.data.session.user)
