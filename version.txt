@@ -1,1 +1,1 @@
-4 1.2.1 Perbaikan: data ruang berdua langsung tersinkron setelah pindah ruang.
+4 1.2.1 Perbaikan: layar daftar lebih jelas (gabung dengan kode dulu) dan data berdua langsung tersinkron.
