@@ -340,7 +340,7 @@ document.addEventListener('pointermove',e=>{if(!drag)return;const el=document.el
 document.addEventListener('pointerup',()=>{if(!drag)return;S.wait=S.r0===S.r1;drag=null;paint();render()});
 /* form */
 function oth(){$('oth').hidden=!(S.tab==='nabung'&&$('to').value==='Lainnya')}
-function hint(){const a=ACC.find(z=>z.id===$('from').value),v=parseInt($('amt').value.replace(/\D/g,''),10)||0,t=S.tab;if(!a){$('hint').textContent='';return}const b=bal(a),r=t==='in'?b+v:b-v;$('hint').innerHTML=`Saldo ${esc(a.n)} sekarang <b>${rs(b)}</b>`+(v?` · sesudahnya <b>${rs(r)}</b>${r<0?' (saldo jadi minus)':''}`:'')}
+function hint(){const a=ACC.find(z=>z.id===$('from').value),v=parseInt($('amt').value.replace(/\D/g,''),10)||0,t=S.tab;if(!a){$('hint').textContent='';return}const _o=S.edit?TX.findIndex(x=>String(x.id)===String(S.edit)):-1,_x=_o>-1?TX.splice(_o,1)[0]:null;const b=bal(a);if(_x)TX.splice(_o,0,_x);const r=t==='in'?b+v:b-v;$('hint').innerHTML=`Saldo ${esc(a.n)} sekarang <b>${rs(b)}</b>`+(v?` · sesudahnya <b>${rs(r)}</b>${r<0?' (saldo jadi minus)':''}`:'')}
 function form(){const t=S.tab,o=ACC.filter(a=>a.o===ME).map(a=>`<option value="${a.id}">${esc(a.n)}</option>`).join('');$('catbox').style.display=CAT[t]?'':'none';$('tobox').style.display=CAT[t]?'none':'';
  $('fromL').textContent=t==='in'?'Masuk ke rekening':t==='out'?'Dibayar dari rekening':'Diambil dari rekening';$('from').innerHTML=o;
  $('to').innerHTML=t==='nabung'?GOAL.filter(g=>g.o===ME).map(g=>`<option>${esc(g.n)}</option>`).join(''):o;$('toL').textContent=t==='nabung'?'Tujuan menabung':'Pindah ke rekening';if(t==='tf')$('to').selectedIndex=Math.min(1,$('to').options.length-1);
@@ -350,15 +350,16 @@ function form(){const t=S.tab,o=ACC.filter(a=>a.o===ME).map(a=>`<option value="$
  $('byl').textContent='Dicatat atas nama '+NM[ME]+'. Hanya rekening '+NM[ME]+' yang bisa dipakai.';oth();hint()}
 const descr=x=>x.t==='in'?'pemasukan '+x.cat+' +'+rp(x.amt):x.t==='out'?'pengeluaran '+x.cat+' −'+rp(x.amt):x.cat==='Nabung'?'tabungan ke '+x.to+' '+rp(x.amt):'pindah saldo '+rp(x.amt);
 let TO=null;function toast(m,ms=2200,undo){const e=$('toast');e.textContent='';const t=document.createElement('span');t.textContent=m;e.appendChild(t);e.classList.toggle('act',!!undo);if(undo){const b=document.createElement('button');b.textContent='Batalkan';b.onclick=()=>{clearTimeout(TO);e.classList.remove('show');undo()};e.appendChild(b)}e.classList.add('show');clearTimeout(TO);TO=setTimeout(()=>e.classList.remove('show'),ms)}
-function showTx(id){const t=TX.find(x=>String(x.id)===String(id));if(!t)return;$('dtl').innerHTML=`<h2>${esc(t.cat)}</h2><div class="num ${t.t==='in'?'pos':t.t==='out'?'neg':''}">${t.t==='in'?'+':t.t==='out'?'−':''}${rp(t.amt)}</div><dl style="display:grid;grid-template-columns:100px 1fr;gap:8px;margin-top:10px"><dt class="lab">Tanggal</dt><dd>${fd(t.d)} ${t.d.slice(0,4)}, ${t.h}</dd><dt class="lab">${t.t==='in'?'Masuk ke':'Dari'}</dt><dd>${accN(t.acc)}</dd>${t.to?`<dt class="lab">Tujuan</dt><dd>${toN(t)}</dd>`:''}<dt class="lab">Dicatat oleh</dt><dd>${NM[t.who]}</dd><dt class="lab">Catatan</dt><dd>${t.note?esc(t.note):'-'}</dd></dl><div class="acts">${t.who===ME?`<button class="ghost" data-del="${t.id}">Hapus catatan</button>`:`<span class="lab" style="flex:1">Hanya ${esc(NM[t.who])} yang bisa menghapus catatan ini.</span>`}<button class="btn" id="dclose" style="flex:none">Tutup</button></div>`;$('ddlg').showModal()}
+function showTx(id){const t=TX.find(x=>String(x.id)===String(id));if(!t)return;$('dtl').innerHTML=`<h2>${esc(t.cat)}</h2><div class="num ${t.t==='in'?'pos':t.t==='out'?'neg':''}">${t.t==='in'?'+':t.t==='out'?'−':''}${rp(t.amt)}</div><dl style="display:grid;grid-template-columns:100px 1fr;gap:8px;margin-top:10px"><dt class="lab">Tanggal</dt><dd>${fd(t.d)} ${t.d.slice(0,4)}, ${t.h}</dd><dt class="lab">${t.t==='in'?'Masuk ke':'Dari'}</dt><dd>${accN(t.acc)}</dd>${t.to?`<dt class="lab">Tujuan</dt><dd>${toN(t)}</dd>`:''}<dt class="lab">Dicatat oleh</dt><dd>${NM[t.who]}</dd><dt class="lab">Catatan</dt><dd>${t.note?esc(t.note):'-'}</dd></dl><div class="acts">${t.who===ME?`<button class="ghost" data-edit="${t.id}">Ubah</button><button class="ghost" data-del="${t.id}">Hapus</button>`:`<span class="lab" style="flex:1">Hanya ${esc(NM[t.who])} yang bisa menghapus catatan ini.</span>`}<button class="btn" id="dclose" style="flex:none">Tutup</button></div>`;$('ddlg').showModal()}
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;const D=b.dataset;
- if('open' in D){S.tab=D.open||'in';S.cat='';$('amt').value='';$('note').value='';$('othn').value='';$('date').value=S.r1>TODAY?TODAY:S.r1;form();if(D.from){$('from').value=D.from;if(S.tab==='tf'&&$('to').value===D.from)$('to').selectedIndex=($('to').selectedIndex+1)%$('to').options.length}if(D.goal){$('to').value=D.goal;oth()}hint();$('dlg').showModal();$('amt').focus()}
+ if('open' in D){endEdit();S.tab=D.open||'in';S.cat='';$('amt').value='';$('note').value='';$('othn').value='';$('date').value=S.r1>TODAY?TODAY:S.r1;form();if(D.from){$('from').value=D.from;if(S.tab==='tf'&&$('to').value===D.from)$('to').selectedIndex=($('to').selectedIndex+1)%$('to').options.length}if(D.goal){$('to').value=D.goal;oth()}hint();$('dlg').showModal();$('amt').focus()}
  else if(D.w){S.who=D.w;[...$('who').children].forEach(x=>x.classList.toggle('on',x===b));render();renderCal()}
  else if(D.pre){const m0=TODAY.slice(0,7)+'-01';if(D.pre==='today')setR(TODAY,TODAY);else if(D.pre==='7')setR(addD(TODAY,-6),TODAY);else if(D.pre==='month')setR(m0,TODAY);else setR(addD(m0,-1).slice(0,7)+'-01',addD(m0,-1))}
  else if(D.cn){S.cm+=+D.cn;if(S.cm>11){S.cm=0;S.cy++}if(S.cm<0){S.cm=11;S.cy--}renderCal()}
  else if(D.f){S.f=D.f;[...$('ft').children].forEach(x=>x.classList.toggle('on',x===b));fillList()}
  else if(D.tx)showTx(D.tx)
+ else if(D.edit)startEdit(D.edit)
  else if(D.del){const i=TX.findIndex(x=>String(x.id)===D.del),t=TX[i];if(!t||t.who!==ME){toast('Catatan ini hanya bisa dihapus oleh '+(t?NM[t.who]:'pemiliknya'));return}TX.splice(i,1);cache();cloudDelTx(t.id);$('ddlg').close();render();toast('Catatan dihapus')}
  else if(D.acc){S.acc=D.acc;S.f='all';if(location.hash==='#catatan')render();else location.hash='#catatan'}
  else if('addacc' in D){$('an').value='';$('ab').value='';$('dlg2').showModal()}
@@ -382,11 +383,12 @@ document.addEventListener('click',e=>{
  else if(b.id==='cancel')$('dlg').close();
  else if(b.id==='save'){
   const a=parseInt($('amt').value.replace(/\D/g,''),10);if(!a){toast('Isi jumlahnya dulu ya');return}
-  const t=S.tab,x={id:CLOUD?crypto.randomUUID():NID++,t:t==='nabung'?'tf':t,cat:t==='tf'?'Pindah saldo':t==='nabung'?'Nabung':S.cat,acc:$('from').value,amt:a,note:$('note').value.trim(),who:ME,d:$('date').value||TODAY,h:$('time').value||'12:00'};
-  const bad=m=>{toast(m);if(!CLOUD)NID--};
+  const t=S.tab,EID=S.edit,x={id:EID||(CLOUD?crypto.randomUUID():NID++),t:t==='nabung'?'tf':t,cat:t==='tf'?'Pindah saldo':t==='nabung'?'Nabung':S.cat,acc:$('from').value,amt:a,note:$('note').value.trim(),who:ME,d:$('date').value||TODAY,h:$('time').value||'12:00'};
+  const bad=m=>{toast(m);if(!CLOUD&&!EID)NID--};
   const fa=ACC.find(z=>z.id===x.acc);if(!fa||fa.o!==ME)return bad('Pilih rekening milik '+NM[ME]);
   if(t==='tf'){const ta=ACC.find(z=>z.id===$('to').value);if(!ta||ta.o!==ME||ta.id===x.acc)return bad('Pilih rekening tujuan milikmu yang berbeda');x.to=ta.id}
   if(t==='nabung'){x.to=$('to').value;if(!GOAL.some(g=>g.o===ME&&g.n===x.to))return bad('Pilih tujuan tabunganmu');if(!x.note)x.note=(x.to==='Lainnya'&&$('othn').value.trim())||x.to}
+  if(EID){const i=TX.findIndex(z=>String(z.id)===String(EID)),old=TX[i];if(!old||old.who!==ME){toast('Catatan ini hanya bisa diubah oleh pemiliknya');return}TX[i]=x;cache();cloudUpdTx(x);endEdit();$('dlg').close();render();toast('Perubahan disimpan: '+descr(x),6000,()=>{const j=TX.findIndex(z=>String(z.id)===String(x.id));if(j>-1)TX[j]=old;cache();cloudUpdTx(old);render();toast('Perubahan dibatalkan')});return}
   TX.push(x);cache();cloudAddTx(x);$('dlg').close();if(x.d<S.r0||x.d>S.r1)setR(x.d<S.r0?x.d:S.r0,x.d>S.r1?x.d:S.r1);else render();toast('Tersimpan: '+descr(x),6000,()=>{const i=TX.indexOf(x);if(i>-1)TX.splice(i,1);cache();cloudDelTx(x.id);render();toast('Catatan dibatalkan')})}
 });
 function setChg(el){const D=el.dataset,s=D.s,c=CFGS[ME],num=v=>parseInt(String(v).replace(/\D/g,''),10)||0,fm=n=>n?n.toLocaleString('id-ID'):'';
@@ -413,6 +415,15 @@ function errMsg(e){const m=String(e&&e.message||e||''),c=String(e&&e.code||'');
 async function cl(p){try{const r=await p;if(r&&r.error)throw r.error;return r}catch(e){console.error(e);toast(errMsg(e));return null}}
 function pushSettings(){if(sb&&HH)cl(sb.from('settings').upsert({household_id:HH,person:ME,data:CFGS[ME],updated_at:new Date().toISOString(),updated_by:UID},{onConflict:'household_id,person'}))}
 function cloudAddTx(x){if(sb&&HH)cl(sb.from('tx').insert({id:x.id,household_id:HH,d:x.d,h:x.h,t:x.t,cat:x.cat,acc:x.acc,to_ref:x.to||null,amt:x.amt,note:x.note||'',who:x.who}))}
+function cloudUpdTx(x){if(sb&&HH)cl(sb.from('tx').update({d:x.d,h:x.h,t:x.t,cat:x.cat,acc:x.acc,to_ref:x.to||null,amt:x.amt,note:x.note||''}).eq('id',x.id).eq('who',ME))}
+function endEdit(){S.edit=null;const h=document.querySelector('#dlg h2');if(h)h.textContent='Tambah catatan';const b=$('save');if(b)b.textContent='Simpan'}
+function startEdit(id){const t=TX.find(x=>String(x.id)===String(id));if(!t)return;if(t.who!==ME){toast('Catatan ini hanya bisa diubah oleh '+NM[t.who]);return}
+ S.edit=t.id;S.tab=t.t==='tf'&&t.cat==='Nabung'?'nabung':t.t;S.cat=t.cat;$('othn').value='';form();
+ $('amt').value=Number(t.amt).toLocaleString('id-ID');$('note').value=t.note||'';$('date').value=t.d;$('time').value=t.h||'12:00';
+ $('from').value=t.acc;if(t.to){$('to').value=t.to;if(S.tab==='nabung'&&$('to').value!==t.to){}}
+ if(S.tab==='nabung'&&t.to==='Lainnya'){$('othn').value=t.note||''}
+ oth();hint();document.querySelector('#dlg h2').textContent='Ubah catatan';$('save').textContent='Simpan perubahan';$('ddlg').close();$('dlg').showModal();$('amt').focus()}
+document.addEventListener('DOMContentLoaded',()=>{$('dlg').addEventListener('close',endEdit)});
 function cloudDelTx(id){if(sb&&HH)cl(sb.from('tx').delete().eq('id',id))}
 function cloudRenameGoal(a,b){if(sb&&HH)cl(sb.from('tx').update({to_ref:b}).eq('household_id',HH).eq('cat','Nabung').eq('to_ref',a).eq('who',ME))}
 function applySettings(o,d){if(!d||!d.ACC)return;const c=defCfg(o,d.name||CFGS[o].name);c.CAT=d.CAT||c.CAT;c.ACC=d.ACC.map(a=>({...a,o}));c.GOAL=(d.GOAL||c.GOAL).map(g=>({...g,o}));if(!c.GOAL.some(g=>g.n==='Lainnya'))c.GOAL.push({n:'Lainnya',t:0,s:0,o});c.BUD=d.BUD||{};c.SAVE=d.SAVE===undefined?500000:d.SAVE;CFGS[o]=c;derive()}

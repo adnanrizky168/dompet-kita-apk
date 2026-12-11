@@ -1,1 +1,1 @@
-4 1.2.1 Perbaikan: layar daftar lebih jelas (gabung dengan kode dulu) dan data berdua langsung tersinkron.
+5 1.3.0 Baru: catatan bisa diubah (jumlah, tanggal, rekening, catatan) tanpa hapus dan ulang dari awal.
