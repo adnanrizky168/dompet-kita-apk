@@ -318,7 +318,7 @@ pengaturan(){const num=n=>n?Number(n).toLocaleString('id-ID'):'',c=CFGS[ME],O=ME
  <div class="card mt"><h2>Batas pengeluaran per bulan</h2><p class="lab">Batas ini milik ${esc(NM[ME])}. Kosongkan atau isi 0 kalau tidak ingin ada batas.</p>${CAT.out.map(c2=>`<div class="srow b"><span>${esc(c2)}</span><input class="in" data-s="bud" data-k="${esc(c2)}" inputmode="numeric" value="${num(BUD[c2])}" placeholder="Tanpa batas" aria-label="Batas ${esc(c2)}"></div>`).join('')}</div>
  <div class="card mt"><div class="sum"><h2 style="margin:0">Tujuan menabung</h2><button class="ghost" data-addgoal>+ Tujuan</button></div><div class="srow g h"><span>Nama tujuan</span><span>Target (Rp)</span><span>Terkumpul</span><span></span></div>${c.GOAL.map((g,i)=>`<div class="srow g"><input class="in" data-s="goal" data-i="${i}" data-f="n" value="${esc(g.n)}"${g.n==='Lainnya'?' disabled':''} aria-label="Nama tujuan" maxlength="30"><input class="in" data-s="goal" data-i="${i}" data-f="t" inputmode="numeric" value="${num(g.t)}" placeholder="Tanpa target" aria-label="Target ${esc(g.n)}"><span class="lab">${rp(gs(g))}</span>${g.n==='Lainnya'?'<span></span>':`<button class="ghost sm" data-delgoal="${i}">Hapus</button>`}</div>`).join('')}<label>Rencana nabung per bulan (dipakai untuk perkiraan waktu)</label><input class="in" style="max-width:240px" data-s="sv" inputmode="numeric" value="${num(c.SAVE)}"></div>
  <div class="card mt"><h2>Tampilan</h2><div class="seg" id="thm">${[['auto','Otomatis'],['light','Terang'],['dark','Gelap']].map(([k,l])=>`<button data-th="${k}" class="${S.theme===k?'on':''}">${l}</button>`).join('')}</div></div>
- ${CLOUD?`<div class="card mt"><h2>Akun dan ruang bersama</h2><p class="lab">Masuk sebagai ${esc(MAIL)} (${esc(NM[ME])}). Catatan dan pengaturan tersinkron ke semua yang ada di ruang ini.</p><label>Kode undangan untuk pasangan</label><div class="code">${esc(CODE)}</div><button class="ghost" data-gx="logout" style="margin-top:14px">Keluar</button></div>`:`<div class="card mt"><h2>Data</h2><p class="lab">Mode coba: data hanya tersimpan di browser ini. Isi config.js untuk menyalakan sinkronisasi antar HP.</p><button class="ghost" id="rst" style="margin-top:10px">Kembalikan ke data contoh</button></div>`}`}};
+ ${CLOUD?`<div class="card mt"><h2>Akun dan ruang bersama</h2><p class="lab">Masuk sebagai ${esc(MAIL)} (${esc(NM[ME])}). Catatan dan pengaturan tersinkron ke semua yang ada di ruang ini.</p><label>Kode undangan untuk pasangan</label><div class="code">${esc(CODE)}</div><div class="acts" style="margin-top:14px"><button class="ghost" data-refresh="1">Segarkan data</button><button class="ghost" data-gx="logout">Keluar</button></div></div>`:`<div class="card mt"><h2>Data</h2><p class="lab">Mode coba: data hanya tersimpan di browser ini. Isi config.js untuk menyalakan sinkronisasi antar HP.</p><button class="ghost" id="rst" style="margin-top:10px">Kembalikan ke data contoh</button></div>`}`}};
 const TT={beranda:'Beranda',rekening:'Rekening',tabungan:'Tabungan',catatan:'Catatan',laporan:'Laporan',peka:'Catatan peka',kita:'Kita',pengaturan:'Pengaturan'};
 function fillList(){const L=mine().filter(x=>inR(x)&&(S.f==='all'||x.t===S.f||(S.f==='tf'&&x.t==='tf'))&&(!S.acc||x.acc===S.acc||x.to===S.acc)&&(!S.q||(x.cat+' '+x.note).toLowerCase().includes(S.q.toLowerCase()))).sort((a,b)=>(b.d+b.h).localeCompare(a.d+a.h));
  let i=0,o=0;L.forEach(x=>{if(x.t==='in')i+=x.amt;if(x.t==='out')o+=x.amt});const g={};L.forEach(x=>(g[x.d]=g[x.d]||[]).push(x));
@@ -366,6 +366,7 @@ document.addEventListener('click',e=>{
  else if(D.acc){S.acc=D.acc;S.f='all';if(location.hash==='#catatan')render();else location.hash='#catatan'}
  else if('addacc' in D){$('an').value='';$('ab').value='';$('dlg2').showModal()}
  else if(D.gx){onGate(D)}
+ else if(D.refresh){segarkan(true)}
  else if(D.th){S.theme=D.th;applyTheme();saveTheme();[...$('thm').children].forEach(x=>x.classList.toggle('on',x===b))}
  else if(D.addcat){const t=D.addcat,v=clean($('nc-'+t).value);if(!v){toast('Isi nama kategorinya dulu ya');return}if(CAT[t].includes(v)){toast('Kategori itu sudah ada');return}CAT[t].splice(-1,0,v);persist();render();toast('Kategori ditambahkan')}
  else if(D.delcat){const[t,c]=D.delcat.split('|');CAT[t]=CAT[t].filter(x=>x!==c);delete BUD[c];persist();render();toast('Kategori dihapus. Catatan lama tetap aman.')}
@@ -451,11 +452,17 @@ async function afterAuth(u){UID=u.id;MAIL=u.email||'';
 const SNAPK='dk.snap';let SNT=0;
 function saveSnap(){if(!CLOUD||!HH)return;try{localStorage.setItem(SNAPK,JSON.stringify({UID,HH,ME,CODE,MAIL,CFGS,TX}))}catch(e){}}
 function readSnap(){try{const j=JSON.parse(localStorage.getItem(SNAPK)||'null');return j&&j.HH&&j.UID&&j.CFGS&&j.TX?j:null}catch(e){return null}}
+let CH=null,LASTLOAD=0,LOADING=false;
+async function fetchTx(){const nt=[];for(let i=0;;i+=1000){const r=await sb.from('tx').select('*').eq('household_id',HH).order('d').order('h').range(i,i+999);if(r.error)throw r.error;nt.push(...r.data.map(rowTx));if(r.data.length<1000)break}return nt}
 async function loadAll(){
+ try{await sb.auth.getSession()}catch(e){}
  const s=await sb.from('settings').select('person,data').eq('household_id',HH);if(s.error)throw s.error;
  let mineOk=false;(s.data||[]).forEach(r=>{if(r.data&&r.data.ACC){applySettings(r.person,r.data);if(r.person===ME)mineOk=true}});derive();if(!mineOk)pushSettings();
- const nt=[];for(let i=0;;i+=1000){const r=await sb.from('tx').select('*').eq('household_id',HH).order('d').order('h').range(i,i+999);if(r.error)throw r.error;nt.push(...r.data.map(rowTx));if(r.data.length<1000)break}TX=nt;saveSnap();
- sb.channel('dk-'+HH).on('postgres_changes',{event:'*',schema:'public',table:'tx'},p=>{
+ let nt=await fetchTx();
+ if(!nt.length&&TX.length){try{await sb.auth.refreshSession()}catch(e){}nt=await fetchTx();if(!nt.length)throw new Error('Data kosong, dipakai data terakhir')}
+ TX=nt;LASTLOAD=Date.now();saveSnap();
+ if(CH){try{sb.removeChannel(CH)}catch(e){}CH=null}
+ CH=sb.channel('dk-'+HH+'-'+Date.now()).on('postgres_changes',{event:'*',schema:'public',table:'tx'},p=>{
   if(p.eventType==='DELETE'){const i=TX.findIndex(x=>x.id===p.old.id);if(i>=0){TX.splice(i,1);softRender()}return}
   const n=p.new;if(!n||n.household_id!==HH)return;const r=rowTx(n),i=TX.findIndex(x=>x.id===r.id);if(i>=0)TX[i]=r;else{TX.push(r);if(r.who!==ME){const ac=ACC.find(a=>a.id===r.acc);toast(NM[r.who]+' mencatat '+descr(r)+(ac?' di '+ac.n:''),6000)}}softRender()})
  .on('postgres_changes',{event:'*',schema:'public',table:'settings'},p=>{const n=p.new;if(!n||n.household_id!==HH||n.person===ME)return;applySettings(n.person,n.data);softRender()}).subscribe()}
@@ -476,6 +483,9 @@ async function boot(){
   const r=await withT(sb.auth.getSession(),8000);
   if(!r.data.session){gAuth();return}await afterAuth(r.data.session.user)
  }catch(e){console.error(e);gErr('Belum tersambung',esc(e.message||String(e)))}}
+async function segarkan(manual){if(!CLOUD||!sb||!HH||LOADING)return;LOADING=true;try{await loadAll();softRender();if(manual)toast('Data sudah diperbarui')}catch(e){console.error(e);if(manual)toast('Belum tersambung. '+errMsg(e),4000)}finally{LOADING=false}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-LASTLOAD>20000)segarkan(false)});
+window.addEventListener('online',()=>segarkan(false));
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 boot();
 

@@ -1,1 +1,1 @@
-6 1.3.1 Perbaikan: tampilan tidak lagi mengecil (zoom out) di HP berlayar sempit.
+7 1.3.2 Perbaikan: data tidak lagi tiba-tiba kosong setelah aplikasi lama di latar belakang, otomatis memuat ulang, ada tombol Segarkan data di Pengaturan.
